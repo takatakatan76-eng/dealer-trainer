@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a8a5a">
+<title>ディーラー進行トレーナー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: D-learning の生徒用アプリと同じ、やさしく明るい学習アプリの口調
+   IDEA: 学習の「進み具合」カードのように、1ハンドをステップで進める練習帳
+   PICTURE: ミント色の点線の卓、頭文字の丸アイコンの席、白いカード
+   COLOUR and TYPE: D-learning の緑 #1a8a5a、ミント地、注意は琥珀色。Noto Sans JP 900/700/400
+   LAYOUT: 中央480pxの縦長アプリ。上から見出し・ステップ・卓・問題、下にタブ */
+:root{color-scheme:light;--g:#1a8a5a;--gd:#116b44;--g9:#17432f;--g1:#e3f1ea;--g0:#f2f8f4;--ink:#1b2a22;--sub:#5a6a61;--line:#dde7e1;--bg:#eef6f1;--am-bg:#fdf3dc;--am-ink:#8f5d12;--am-line:#f0dcaa;--rd:#b04a4a;--rd-bg:#f8e9e9;--rd-line:#e6c4c4;--peach:#ffe3d6;--peach-ink:#b4532a;--red:#e8564f}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#e6efe9;color:var(--ink);font:15px/1.55 "Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,.seat:focus-visible{outline:3px solid #f0b429;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:480px;margin:0 auto;min-height:100dvh;background:var(--bg);position:relative;overflow:hidden;padding-bottom:92px}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#fff;position:relative;z-index:2}
+.logo{display:flex;align-items:center;gap:9px;font-weight:900;font-size:17px}
+.logo i{width:32px;height:32px;border-radius:10px;background:var(--g);color:#fff;display:grid;place-items:center;font-style:normal;box-shadow:0 2px 0 var(--gd)}
+.pill{background:var(--g1);color:var(--gd);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700}
+.deco{position:absolute;right:-70px;top:30px;width:220px;height:220px;border-radius:50%;background:#d9efe2;z-index:0}
+.pane{position:relative;z-index:1;padding:10px 14px 4px}
+.pane[hidden]{display:none}
+.date{font-size:13px;color:var(--sub);font-weight:700}
+h1{font-size:22px;font-weight:900;line-height:1.3;margin:0}
+.card{background:#fff;border-radius:22px;padding:14px;box-shadow:0 4px 0 #d6e8dd;margin-top:12px}
+.ch{display:flex;align-items:center;gap:8px;font-weight:900;font-size:16px;margin:0 0 10px}
+.ic{width:28px;height:28px;border-radius:9px;background:var(--g1);color:var(--g);display:grid;place-items:center;font-size:14px;font-weight:900;flex:none}
+.b3{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:52px;border:0;border-radius:16px;background:var(--g);color:#fff;font-weight:900;font-size:16px;box-shadow:0 4px 0 var(--gd);cursor:pointer;transition:transform .08s}
+.b3:active{transform:translateY(3px);box-shadow:0 1px 0 var(--gd)}
+.b3.line{background:#fff;color:var(--gd);border:2px solid var(--g1);box-shadow:0 3px 0 var(--g1)}
+.sub{font-size:13px;color:var(--sub);margin:0}
+</style>
+<div class="app">
+<header class="hd"><div class="logo"><i>D</i>D-learning</div><span class="pill">ディーラー練習</span></header>
+<div class="deco"></div>
+
+<style>
+.steps{display:flex;padding:12px 6px}
+.st{flex:1;text-align:center;position:relative}
+.st:not(:last-child)::after{content:"";position:absolute;top:17px;left:calc(50% + 22px);right:calc(-50% + 22px);border-top:2px dotted #c9d8cf}
+.st b{width:36px;height:36px;margin:auto;border-radius:11px;display:grid;place-items:center;font-weight:900;background:#eef0ee;color:#9aa49e;font-size:15px}
+.st span{display:block;font-size:12px;font-weight:700;margin-top:4px;color:#9aa49e}
+.st.done b{background:var(--g);color:#fff;box-shadow:0 2px 0 var(--gd)}
+.st.now b{background:#fff;color:var(--g);border:2px solid var(--g)}
+.st.done span,.st.now span{color:var(--gd)}
+#table{position:relative;height:clamp(250px,68vw,300px)}
+.oval{position:absolute;inset:32px 30px;border-radius:999px;background:var(--g0);border:2px dashed #b9dcc8}
+.mid{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);display:grid;gap:6px;justify-items:center}
+.board{display:flex;gap:4px}
+.c{width:30px;height:42px;border-radius:6px;background:#fff;display:grid;place-items:center;align-content:center;font-weight:900;font-size:15px;line-height:1;box-shadow:0 2px 3px rgba(0,0,0,.18);color:var(--ink)}
+.c i{font-style:normal;display:block;font-size:14px}
+.c.r{color:#d8323f}
+.c.empty{background:var(--g1);box-shadow:inset 0 0 0 1px #b9dcc8}
+.c.sm{width:22px;height:30px;font-size:12px;border-radius:4px}.c.sm i{font-size:11px}
+.c.back{background:repeating-linear-gradient(45deg,var(--g) 0 3px,var(--gd) 3px 6px);border:1.5px solid #fff;box-shadow:0 0 0 1px #cfe3d7}
+.pot{background:var(--g1);color:var(--gd);border-radius:999px;padding:1px 12px;font-size:13px;font-weight:900;white-space:nowrap}
+.seat{position:absolute;transform:translate(-50%,-50%);width:80px;text-align:center;cursor:pointer;border-radius:14px;padding:2px 0}
+.av{width:40px;height:40px;margin:auto;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:16px;background:var(--peach);color:var(--peach-ink);position:relative;transition:transform .15s}
+.seat:hover .av{transform:scale(1.06)}
+.sn{font-size:12px;font-weight:700;line-height:1.2;margin-top:2px;white-space:nowrap}
+.sk{font-size:11px;color:var(--sub);line-height:1.1}
+.seat.fold .av{background:#eef0ee;color:#aab2ad}.seat.fold .sn,.seat.fold .sk{color:#aab2ad}
+.seat.sel .av{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--g)}
+.seat.elig .av{box-shadow:0 0 0 3px #fff,0 0 0 6px #f0b429}
+.seat.just .av{animation:pop .5s ease-out}
+@keyframes pop{35%{transform:scale(1.18)}}
+.tg{position:absolute;top:-6px;right:-14px;font-size:10px;font-weight:900;padding:1px 5px;border-radius:6px;background:var(--g9);color:#fff;line-height:1.4}
+.bd{display:inline-block;margin-top:2px;padding:0 8px;border-radius:999px;font-weight:900;font-size:11px;line-height:1.6;white-space:nowrap}
+.bd.check{background:#fff;color:var(--gd);box-shadow:0 0 0 2px var(--g)}
+.bd.call{background:var(--g);color:#fff}.bd.raise,.bd.allin{background:var(--red);color:#fff}.bd.fold{background:#eef0ee;color:#8a948e}
+.hand{display:flex;gap:2px;justify-content:center;margin-top:2px}
+.bet{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:900;display:flex;align-items:center;gap:3px;pointer-events:none;color:var(--g9)}
+.bet::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--red);border:2px dashed #fff;box-shadow:0 0 0 1px var(--red)}
+.dbt{position:absolute;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#fff;color:var(--ink);font-size:12px;font-weight:900;display:grid;place-items:center;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
+</style>
+<section class="pane" id="pPlay">
+  <div class="date" id="ph">準備中…</div>
+  <h1 id="ttl">ディーラー進行トレーナー</h1>
+  <div class="card steps" id="steps"></div>
+  <div class="card" style="padding:4px">
+    <div id="table"><div class="oval"></div><div class="mid"><div class="board" id="board"></div><div class="pot" id="pot"></div></div><div id="seats"></div></div>
+  </div>
+
+<style>
+.alert{display:flex;gap:10px;align-items:center;background:var(--am-bg);box-shadow:0 4px 0 var(--am-line);color:var(--am-ink);padding:12px 14px}
+.alert .ic{background:#fff;color:var(--am-ink)}
+.alert b{display:block;font-size:15px}
+.alert p{margin:0;font-size:14px;line-height:1.5}
+.last{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:13px;color:var(--sub);margin:0 0 6px}
+.last:empty{display:none}
+.last span{font-weight:700;color:var(--ink)}
+.last b{font-size:15px;border-radius:8px;padding:1px 10px;background:var(--g1);color:var(--gd)}
+.last.check b{background:#fff;color:var(--gd);box-shadow:inset 0 0 0 2px var(--g)}
+.last.raise b,.last.allin b{background:var(--red);color:#fff}.last.fold b{background:#eef0ee;color:#8a948e}
+#q{font-size:17px;font-weight:900;margin:0 0 10px;line-height:1.45}
+#ctrl{display:grid;gap:8px}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:48px;text-align:start;background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px 12px;font-weight:700;cursor:pointer}
+.opt:hover{border-color:var(--g)}
+.opt em{font-style:normal;flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--g1);color:var(--gd);font-size:12px;font-weight:900;margin-inline-end:10px}
+.opt span{display:flex;align-items:center}
+.opt::after{content:"›";color:var(--sub);font-size:18px}
+.tap{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin:0}
+.tap::before{content:"";width:10px;height:10px;border-radius:50%;background:#f0b429;box-shadow:0 0 0 4px #fdf3dc}
+#fb{margin-top:10px;border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.6}
+#fb:empty{display:none}
+#fb.ok{background:var(--g1);color:var(--g9)}#fb.ng{background:var(--rd-bg);color:#7d2f2f;box-shadow:inset 0 0 0 1px var(--rd-line)}
+#fb b{display:block;font-size:16px;font-weight:900}
+.hint{background:var(--g0);border-radius:12px;padding:8px 12px;font-size:14px;margin:8px 0 0}
+.hbtn{margin-top:8px;background:none;border:0;color:var(--gd);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0;min-height:44px}
+</style>
+  <div class="card alert" id="trBox" hidden><div class="ic">!</div><div><b>トラブル発生</b><p id="trTxt"></p></div></div>
+  <div class="card" aria-live="polite">
+    <p class="last" id="last"></p>
+    <p id="q"></p>
+    <div id="ctrl"></div>
+    <div id="hintBox"></div>
+    <div id="fb"></div>
+  </div>
+  <p class="sub" style="text-align:center;margin:10px 0 0;font-size:12px">プレイヤーとアクションはすべて架空のCPUです。席1はディーラーの左手です。</p>
+</section>
+
+<style>
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.nums b{display:block;font-size:26px;font-weight:900;color:var(--gd);line-height:1.2}
+.nums span{font-size:12px;color:var(--sub);font-weight:700}
+.miss{display:grid;gap:8px;font-size:14px}
+.miss div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2em;gap:8px;align-items:center}
+.miss .bar{height:10px;border-radius:5px;background:#f2a08f}
+.miss span:last-child{text-align:right;font-weight:900}
+#log{max-height:300px;overflow:auto;font-size:13px;margin:0;padding:0;list-style:none}
+#log li{padding:5px 0;border-bottom:1px solid var(--line)}
+#log li.h{color:var(--gd);font-weight:900}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{color:var(--sub);font-size:12px}
+td.n{text-align:right;white-space:nowrap;font-weight:900}
+.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0 2px 6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--sub);font-size:12px;font-weight:700}
+</style>
+<section class="pane" id="pRec" hidden>
+  <div class="date">あなたの記録</div><h1>成績</h1>
+  <div class="card nums"><div><b id="sRate">–</b><span>正答率</span></div><div><b id="sQ">0</b><span>問題</span></div><div><b id="sH">0</b><span>ハンド</span></div></div>
+  <div class="card"><p class="ch"><span class="ic">!</span>ミスした項目</p><div class="miss" id="miss"><p class="sub">まだミスはありません。</p></div></div>
+  <div class="card" id="recBox"><p class="ch"><span class="ic">✓</span>成績の記録</p><p class="sub" id="recSt">記録の準備中…</p><button class="b3 line" id="rosterB" hidden style="margin-top:12px">受講生の成績を見る</button></div>
+  <div class="card" id="roster" hidden><p class="ch"><span class="ic">▤</span>受講生の成績</p><p class="sub" style="margin-bottom:8px">このページの持ち主と編集者だけに表示されます。</p>
+    <table class="stack"><thead><tr><th>受講生</th><th>ハンド</th><th>問題</th><th>正答率</th><th>苦手な項目</th><th>最終更新</th></tr></thead><tbody id="rosterBody"><tr><td>読み込み中…</td></tr></tbody></table></div>
+  <div class="card"><p class="ch"><span class="ic">≡</span>進行ログ</p><ul id="log"></ul></div>
+</section>
+
+<style>
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font-weight:900;font-size:14px}
+select{width:100%;min-height:48px;border:2px solid var(--line);border-radius:14px;background:#fff;padding:8px 12px;font-size:16px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:900}
+.tgl{width:56px;height:32px;border-radius:16px;border:0;background:#d5ddd8;position:relative;cursor:pointer;flex:none}
+.tgl::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.tgl[aria-pressed=true]{background:var(--g)}.tgl[aria-pressed=true]::after{left:28px}
+</style>
+<section class="pane" id="pSet" hidden>
+  <div class="date">練習の設定</div><h1>設定</h1>
+  <div class="card">
+    <div class="field"><label for="lv">レベル</label><select id="lv">
+      <option value="easy">初級（ヒントあり）</option>
+      <option value="mid" selected>中級（レイズ判定あり）</option>
+      <option value="hard">上級（オールイン・サイドポット多め）</option></select></div>
+    <div class="field"><label for="tr">トラブル問題</label><select id="tr">
+      <option value="normal" selected>普通</option><option value="many">多め</option><option value="none">なし</option></select></div>
+    <div class="sw"><span>効果音</span><button class="tgl" id="snd" aria-pressed="true" aria-label="効果音"></button></div>
+    <p class="sub" style="margin-top:12px">レベルとトラブル問題の設定は、次のハンドから反映されます。ルールはTDAルール2026年版に準拠しています。</p>
+  </div>
+</section>
+
+<style>
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(480px,100%);height:76px;background:#fff;border-radius:26px 26px 0 0;box-shadow:0 -4px 16px rgba(20,84,58,.08);display:flex;justify-content:space-around;align-items:center;z-index:5;padding-bottom:4px}
+.tabs button{border:0;background:none;text-align:center;font-size:12px;font-weight:700;color:var(--sub);min-width:72px;min-height:56px;cursor:pointer}
+.tabs i{display:block;width:44px;height:28px;margin:0 auto 2px;border-radius:14px;font-style:normal;font-size:15px;line-height:28px}
+.tabs .on{color:var(--g)}.tabs .on i{background:var(--g1)}
+</style>
+<nav class="tabs" id="tabs">
+  <button class="on" data-p="pPlay"><i>♠&#xFE0E;</i>練習</button>
+  <button data-p="pRec"><i>▤</i>成績</button>
+  <button data-p="pSet"><i>⚙&#xFE0E;</i>設定</button>
+</nav>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const NAMES=['佐藤','鈴木','高橋','田中','伊藤','渡辺'];
+const POS=[[26,85],[12,49],[26,13],[74,13],[88,49],[74,85]];
+const CEN=[50,47];
+const RANKS='23456789TJQKA',SUITS=['♠','♥','♦','♣'];
+const HN=['ハイカード','ワンペア','ツーペア','スリーカード','ストレート','フラッシュ','フルハウス','フォーカード','ストレートフラッシュ'];
+const STN={pre:'プリフロップ',flop:'フロップ',turn:'ターン',river:'リバー'};
+const SB=100,BB=200;
+let P=[],deck=[],board=[],button=Math.floor(Math.random()*6),sbI,bbI,curBet=0,minRaise=BB,raises=0,street='pre',lastAgg=-1,lastAggSt='',reveal=false,lv='mid',blindsShown=false,handNo=0;
+const stats={q:0,ok:0,miss:{},hands:0};let hq=0,hok=0,t0=0;
+let pending=null,justI=-1,preBurn=false,stage='pre';
+const TPR={normal:.22,many:.5,none:0};let trLv='normal';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const fmt=n=>n.toLocaleString('ja-JP');
+const nm=i=>`席${i+1}（${P[i].name}）`;
+const nx=i=>(i+1)%6;
+const live=()=>P.filter(p=>!p.folded);
+const cardTxt=c=>(c.r===10?'10':RANKS[c.r-2])+SUITS[c.s]+'︎';
+const cardHtml=(c,sm)=>c?`<div class="c${sm?' sm':''}${c.s===1||c.s===2?' r':''}">${c.r===10?'10':RANKS[c.r-2]}<i>${SUITS[c.s]}&#xFE0E;</i></div>`:`<div class="c empty"></div>`;
+const lerp=(a,b,t)=>a+(b-a)*t;
+const collected=()=>P.reduce((s,p)=>s+p.contrib-p.bet,0);
+const total=()=>P.reduce((s,p)=>s+p.contrib,0);
+
+let AC=null,muted=false;
+try{muted=localStorage.getItem('pdt-mute')==='1';}catch(e){}
+function ac(){if(muted)return null;if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return null;}}if(AC.state==='suspended')AC.resume();return AC;}
+function tone(f,d,type,v,w=0,f2){const a=ac();if(!a)return;const t=a.currentTime+w,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.02);}
+function noise(d,v,fq,w=0){const a=ac();if(!a)return;const t=a.currentTime+w,n=Math.floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),c=b.getChannelData(0);for(let k=0;k<n;k++)c[k]=(Math.random()*2-1)*(1-k/n);const s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain();s.buffer=b;fl.type='bandpass';fl.frequency.value=fq;fl.Q.value=.8;g.gain.value=v;s.connect(fl).connect(g).connect(a.destination);s.start(t);}
+const sfx={
+  check(){for(const w of[0,.14]){tone(150,.09,'sine',.6,w,70);noise(.05,.5,400,w);}},
+  chip(n=3){for(let k=0;k<n;k++)tone(2600+Math.random()*900,.05,'triangle',.12,k*.055);},
+  call(){sfx.chip(3);},raise(){sfx.chip(5);},allin(){sfx.chip(9);},
+  card(w=0){noise(.09,.35,3200,w);},
+  fold(){noise(.2,.3,1400);},
+  ok(){tone(880,.12,'sine',.15);tone(1320,.2,'sine',.15,.09);},
+  ng(){tone(196,.28,'square',.06);tone(147,.3,'square',.06,.12);}
+};
+function sndLabel(){$('snd').setAttribute('aria-pressed',String(!muted));}
+$('snd').addEventListener('click',()=>{muted=!muted;try{localStorage.setItem('pdt-mute',muted?'1':'0');}catch(e){}sndLabel();if(!muted)sfx.chip(2);});
+sndLabel();
+document.addEventListener('pointerdown',()=>ac(),{once:true});
+const STEPS=[['pre','プリ'],['flop','フロップ'],['turn','ターン'],['river','リバー'],['sd','SD']];
+function render(){
+  const cur=STEPS.findIndex(x=>x[0]===stage);
+  $('steps').innerHTML=STEPS.map(([k,l],i)=>`<div class="st ${i<cur?'done':i===cur?'now':''}"><b>${i<cur?'✓':i+1}</b><span>${l}</span></div>`).join('');
+  $('board').innerHTML=[0,1,2,3,4].map(k=>cardHtml(board[k])).join('');
+  $('pot').textContent=`ポット ${fmt(collected())}`;
+  const pd=pending||{};
+  $('seats').innerHTML=P.map((p,i)=>{
+    const [x,y]=POS[i];
+    let tg='';
+    if(blindsShown&&i===sbI)tg='SB';if(blindsShown&&i===bbI)tg='BB';
+    let bd='';
+    if(p.folded)bd='<span class="bd fold">フォールド</span>';
+    else if(p.allIn)bd='<span class="bd allin">オールイン</span>';
+    else if(p.last)bd=`<span class="bd ${p.last.c}">${p.last.t}</span>`;
+    const show=!p.folded&&p.cards.length&&(reveal||(p.exp&&p.exp.length));
+    const cards=show?`<div class="hand">${p.cards.map((c,j)=>reveal||p.exp.includes(j)?cardHtml(c,1):'<div class="c sm back"></div>').join('')}</div>`:'';
+    const cls=['seat',p.folded?'fold':'',i===justI?'just':'',pd.type==='multi'&&pd.sel.has(i)?'sel':'',pd.elig&&pd.elig.includes(i)?'elig':''].join(' ');
+    let s=`<div class="${cls}" data-i="${i}" tabindex="0" role="button" aria-label="席${i+1} ${p.name}" style="left:${x}%;top:${y}%"><div class="av">${p.name[0]}${tg?`<span class="tg">${tg}</span>`:''}</div><div class="sn">席${i+1} ${p.name}</div><div class="sk">${fmt(p.stack)}</div>${bd}${cards}</div>`;
+    if(p.bet>0)s+=`<div class="bet" style="left:${lerp(x,CEN[0],.5)}%;top:${lerp(y,CEN[1],.5)}%">${fmt(p.bet)}</div>`;
+    if(i===button)s+=`<div class="dbt" style="left:${lerp(x,CEN[0],.3)+(x<50?9:-9)}%;top:${lerp(y,CEN[1],.3)+(y>50?4:-4)}%">D</div>`;
+    return s;
+  }).join('');
+  justI=-1;
+}
+function log(t,h){const li=document.createElement('li');li.textContent=t;if(h)li.className='h';$('log').prepend(li);}
+function score(){
+  $('sQ').textContent=stats.q;$('sH').textContent=stats.hands;
+  $('sRate').textContent=stats.q?Math.round(stats.ok/stats.q*100)+'%':'–';
+  const e=Object.entries(stats.miss).sort((a,b)=>b[1]-a[1]);
+  if(e.length){const mx=e[0][1];$('miss').innerHTML=e.map(([k,v])=>`<div><span>${k}</span><span class="bar" style="width:${v/mx*100}%"></span><span class="num">${v}</span></div>`).join('');}
+}
+
+function askT(q,o={}){return ask('choice',q,{...o,tr:true});}
+function ask(type,q,o={}){
+  return new Promise(res=>{
+    pending={type,res,sel:new Set(),...o};
+    $('ph').textContent=`${{easy:'初級',mid:'中級',hard:'上級'}[lv]}・ハンド #${handNo}`;
+    $('ttl').textContent=stage==='sd'?'ショーダウン':STN[street];
+    if(o.tr){$('trBox').hidden=false;$('trTxt').textContent=q.replace(/(扱いは？|どうする？)$/,'');$('q').textContent=/どうする？$/.test(q)?'どうする？':'扱いはどれ？';}
+    else{$('trBox').hidden=true;$('q').textContent=q;}
+    const c=$('ctrl');
+    if(type==='seat')c.innerHTML=`<p class="tap">卓の席をタップして答えます</p>`+(o.allowEnd?`<button class="b3" id="endB">ベットラウンド終了</button>`:'');
+    if(type==='choice')c.innerHTML=o.opts.map((t,k)=>`<button class="opt" data-k="${k}"><span><em>${'ABCD'[k]}</em>${t}</span></button>`).join('');
+    if(type==='number')c.innerHTML=`<input id="numIn" type="number" inputmode="numeric" step="100" min="0" aria-label="金額"><button class="b3" id="numB">決定</button>`;
+    if(type==='multi')c.innerHTML=`<p class="tap">黄色い輪の席から勝者をタップ（同点なら複数）</p><button class="b3" id="mulB">決定</button>`;
+    $('hintBox').innerHTML=lv==='easy'&&o.hint?`<button class="hbtn" id="hintB">ヒントを見る ›</button>`:'';
+    render();
+  });
+}
+function done(v){const p=pending;pending=null;$('ctrl').innerHTML='';$('hintBox').innerHTML='';render();p.res(v);}
+$('seats').addEventListener('click',e=>{
+  const s=e.target.closest('.seat');if(!s||!pending)return;const i=+s.dataset.i;
+  if(pending.type==='seat')done(i);
+  else if(pending.type==='multi'&&pending.elig.includes(i)){pending.sel.has(i)?pending.sel.delete(i):pending.sel.add(i);render();}
+});
+$('seats').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.seat')){e.preventDefault();e.target.click();}});
+$('ctrl').addEventListener('click',e=>{
+  if(!pending)return;const b=e.target.closest('button');if(!b)return;
+  if(b.id==='endB')done('end');
+  else if(b.dataset.k!==undefined)done(+b.dataset.k);
+  else if(b.id==='numB'){const v=$('numIn').value;if(v!=='')done(+v);}
+  else if(b.id==='mulB'&&pending.sel.size)done([...pending.sel]);
+});
+$('ctrl').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='numIn')$('numB').click();});
+$('hintBox').addEventListener('click',e=>{if(e.target.id==='hintB'&&pending)$('hintBox').innerHTML=`<p class="hint">${pending.hint}</p>`;});
+
+async function check(cat,ok,ex){
+  stats.q++;hq++;if(ok){stats.ok++;hok++;}else stats.miss[cat]=(stats.miss[cat]||0)+1;score();
+  ok?sfx.ok():sfx.ng();
+  const fb=$('fb');fb.className=ok?'ok':'ng';fb.innerHTML=`<b>${ok?'正解！':'おしい、不正解'}</b>${ex}`;
+  if(ok)await sleep(lv==='hard'?800:1300);
+  else await new Promise(r=>{$('ctrl').innerHTML='<button class="b3" id="goB">次へ</button>';$('goB').onclick=r;});
+  $('ctrl').innerHTML='';fb.className='';fb.innerHTML='';$('trBox').hidden=true;
+}
+
+function put(p,a){a=Math.min(a,p.stack);p.stack-=a;p.bet+=a;p.contrib+=a;if(p.stack===0)p.allIn=true;}
+const r100=x=>Math.max(100,Math.round(x/100)*100);
+function decide(p,toCall){
+  const r=Math.random(),pot=total(),able=P.filter(q=>!q.folded&&!q.allIn).length;
+  const canR=p.canRaise&&raises<3&&p.stack>toCall&&able>1;
+  if(lv==='hard'&&canR&&p.stack+p.bet<=5000&&r<.35)return{t:'raise',to:p.bet+p.stack};
+  if(toCall===0){if(canR&&r<.3)return{t:'raise',to:curBet+Math.max(minRaise,r100(pot*(.45+Math.random()*.35)))};return{t:'check'};}
+  const fp=toCall>pot*.6?.5:.32;
+  if(r<fp)return{t:'fold'};
+  if(canR&&r<fp+.16)return{t:'raise',to:curBet+Math.max(minRaise,r100(curBet*(1+Math.random()*1.5)))};
+  return{t:'call'};
+}
+function apply(i,d){
+  const p=P[i],toCall=curBet-p.bet;
+  if(d.t==='fold'){p.folded=true;p.acted=true;said(i,'フォールド','fold');return;}
+  if(d.t==='check'){p.acted=true;said(i,'チェック','check');return;}
+  if(d.t==='call'){put(p,toCall);p.acted=true;said(i,(p.allIn?'オールイン ':'コール ')+fmt(p.bet),p.allIn?'allin':'call');return;}
+  const prev=curBet,to=Math.min(d.to,p.bet+p.stack);put(p,to-p.bet);const size=p.bet-prev;
+  if(size>=minRaise){minRaise=size;P.forEach(q=>{if(q!==p){q.acted=false;q.canRaise=true;}});}
+  else if(p.bet>prev)P.forEach(q=>{if(q!==p){if(q.acted)q.canRaise=false;q.acted=false;}});
+  curBet=Math.max(curBet,p.bet);p.acted=true;
+  if(p.bet>prev){lastAgg=i;lastAggSt=street;raises++;}
+  said(i,`${p.allIn?'オールイン':prev===0?'ベット':'レイズ'} ${fmt(p.bet)}${p.allIn&&size<minRaise&&size>0?'（フルレイズ未満）':''}`,p.allIn?'allin':'raise');
+}
+function said(i,t,c){
+  P[i].last={t,c};justI=i;log(`${nm(i)}：${t}`);
+  const el=$('last');el.className='last '+c;el.innerHTML=`<span>${nm(i)}</span><b>${t}</b>`;
+  sfx[c]&&sfx[c]();
+}
+async function trouble(i,d,toCall){
+  const p=P[i],max=p.bet+p.stack,need=curBet+minRaise,chips=[500,1000,5000];
+  if(d.t==='call'&&toCall>0&&Math.random()<.6){
+    const ch=chips.find(c=>c>toCall&&c<=p.stack);
+    if(ch){
+      const c=await askT(`${nm(i)}が何も言わずに${fmt(ch)}点チップを1枚だけ出した（コールに必要なのは${fmt(toCall)}）。扱いは？`,{opts:['コール','レイズ（チップの額まで）','本人に意図を確認する'],hint:'ベットがある場面で、宣言なしに大きいチップを1枚だけ出したときのルールです。'});
+      await check('ワンチップ',c===0,`ベットがある場面で、宣言せずに大きいチップを1枚だけ出したらコール（ワンチップルール：TDA第46項）。レイズにするには、チップを出す前に「レイズ」の宣言が必要です。おつり${fmt(ch-toCall)}を返します。`);
+      return{t:'call'};
+    }
+  }
+  if(d.t==='raise'&&curBet===0&&Math.random()<.6){
+    const ok=chips.filter(c=>c<p.stack);
+    if(ok.length){
+      const ch=ok[Math.floor(Math.random()*ok.length)];
+      const c=await askT(`まだ誰もベットしていない場面で、${nm(i)}が何も言わずに${fmt(ch)}点チップを1枚出した。扱いは？`,{opts:[`${fmt(ch)}のベット`,`ミニマムベット（${fmt(BB)}）`,'チェック扱い（チップを戻す）'],hint:'ベットがない場面でのチップ1枚は、額面どおりに扱います。'});
+      await check('ワンチップ',c===0,`ベットがない場面で、宣言なしにチップを1枚出したら、その額面どおり${fmt(ch)}のベットです（TDA第46項）。`);
+      return{t:'raise',to:ch};
+    }
+  }
+  if(d.t==='raise'&&toCall>0&&curBet>0){
+    if(Math.random()<.4){
+      const ch=chips.find(c=>c>=need&&c<max);
+      if(ch){
+        const c=await askT(`${nm(i)}が「レイズ」と言ってから、${fmt(ch)}点チップを1枚出した（今のベットは${fmt(curBet)}）。扱いは？`,{opts:['コール',`レイズ（合計${fmt(ch)}）`,'本人に額を確認する'],hint:'チップを出す前に宣言があったかがポイントです。'});
+        await check('ワンチップ',c===1,`チップを出す前に「レイズ」と宣言しているので、チップで認められる最大額、合計${fmt(ch)}のレイズです（TDA第46項）。ミニマムの合計${fmt(need)}も満たしています。`);
+        return{t:'raise',to:ch};
+      }
+    }
+    const to=Math.max(d.to,need);if(to>=max)return null;
+    const add=to-curBet,dec=Math.random()<.4;
+    const c=await askT(dec?`${nm(i)}が「レイズ、合計${fmt(to)}」と額まで宣言してから、${fmt(toCall)}を出し、手を戻してさらに${fmt(add)}を追加した（合計${fmt(to)}）。扱いは？`:`${nm(i)}が何も言わずに${fmt(toCall)}を出し、手を戻してからさらに${fmt(add)}を追加した。扱いは？`,{opts:['コールのみ（追加分は戻す）',`レイズとして認める（合計${fmt(to)}）`],hint:'先に額まで口頭で宣言していたかどうかで変わります。'});
+    await check('ストリングベット',c===(dec?1:0),dec?`先に額まで口頭で宣言しているので、宣言どおり合計${fmt(to)}のレイズです（口頭宣言が先なら宣言が優先：TDA第42項）。`:'宣言せずにチップを2回以上に分けて出すのはストリングベットで禁止（TDA第58項）。最初に出したコール分だけが有効で、追加分は戻します。');
+    return dec?{t:'raise',to}:{t:'call'};
+  }
+  return null;
+}
+async function act(i){
+  const p=P[i];let d=decide(p,curBet-p.bet);
+  if(Math.random()<TPR[trLv]){const t=await trouble(i,d,curBet-p.bet);if(t){apply(i,t);render();return;}}
+  if(d.t==='raise'&&lv!=='easy'&&d.to<p.bet+p.stack){
+    const lo=curBet+100,hi=curBet+minRaise-100,need=curBet+minRaise;
+    if(Math.random()<.3&&hi>=lo&&need<p.bet+p.stack){
+      const bad=lo+Math.floor(Math.random()*((hi-lo)/100+1))*100,isBet=curBet===0,inc=bad-curBet,half=inc*2>=minRaise;
+      if(isBet){
+        const c=await ask('choice',`${nm(i)}が「ベット ${fmt(bad)}」と宣言。扱いは？`,{opts:['そのまま有効',`ミニマムベット（${fmt(need)}）まで補う`,'チェック扱い'],hint:'ミニマムベットはBBと同じ額です。'});
+        await check('ベット判定',c===1,`このストリートはまだ誰もベットしていないので「ベット」。ミニマムベットはBBと同じ${fmt(BB)}なので、${fmt(need)}まで補ってもらいます（ハウスルールで異なる場合あり）。`);
+        d={t:'raise',to:need};
+      }else{
+        const dec=Math.random()<.45;
+        const opts=['そのまま有効',`フルミニマムレイズ（合計${fmt(need)}）まで補う`,'コール扱い（超過分は戻す）'];
+        const c=await ask('choice',dec?`${nm(i)}が「レイズ、合計${fmt(bad)}」と宣言。扱いは？`:`${nm(i)}が何も言わずに、1回の動作でチップを合計${fmt(bad)}まで出した（今のベットは${fmt(curBet)}）。扱いは？`,{opts,hint:'宣言があったか、上乗せ額がミニマムの50%以上かで変わります。'});
+        const right=dec||half?1:2;
+        await check('レイズ判定',c===right,dec?`先に「レイズ」と宣言しているので、ミニマムに満たない額はフルミニマムレイズ（合計${fmt(need)}）まで補ってもらいます（TDA第45項）。`:`ミニマムの上乗せ額は${fmt(minRaise)}。今回の上乗せは${fmt(inc)}で、その50%${half?'以上':'未満'}なので${half?`フルミニマムレイズ（合計${fmt(need)}）まで補ってもらいます`:'コール扱いになり、超過分は戻します'}（TDA第45項の50%ルール）。`);
+        d=right===1?{t:'raise',to:need}:{t:'call'};
+      }
+    }else if(Math.random()<.35){
+      const amt=Math.max(d.to,need),isBet=curBet===0;
+      const c=await ask('choice',isBet?`${nm(i)}が「ベット ${fmt(amt)}」と宣言。このベットは有効？`:`${nm(i)}が「レイズ、合計${fmt(amt)}」と宣言。このレイズは有効？`,{opts:['有効','無効（ミニマムに満たない）']});
+      await check(isBet?'ベット判定':'レイズ判定',c===0,isBet?`このストリートはまだ誰もベットしていないので「ベット」。ミニマムベット${fmt(BB)}以上なので有効です。`:`直前のベット／レイズ幅は${fmt(minRaise)}。合計${fmt(need)}以上なので有効です。`);
+      d.to=Math.max(d.to,need);
+    }
+  }
+  apply(i,d);render();
+}
+function nextToAct(from){
+  if(live().length<2)return -1;
+  const able=P.filter(p=>!p.folded&&!p.allIn).length;
+  for(let k=1;k<=6;k++){const i=(from+k)%6,p=P[i];if(p.folded||p.allIn)continue;if(p.bet<curBet)return i;if(!p.acted&&able>1)return i;}
+  return -1;
+}
+async function betting(from){
+  for(;;){
+    const e=nextToAct(from);
+    const a=await ask('seat',`${STN[street]}：次にアクションするのは？`,{allowEnd:true,hint:'時計回りで、フォールドもオールインもしていない次の人。全員がアクション済みでベット額がそろっていればラウンド終了です。'});
+    let ex;
+    if(e===-1)ex=live().length<2?'残りが1人なので、ここでラウンド（ハンド）終了です。':P.filter(p=>!p.folded&&!p.allIn).length<2&&P.every(p=>p.folded||p.allIn||p.bet>=curBet)?'アクションできる人が1人以下で、ベットもそろっているのでラウンド終了です。':'全員がアクション済みで、ベット額がそろったのでラウンド終了です。';
+    else if(street==='pre'&&e===bbI&&curBet===BB&&!P[e].acted)ex=`${nm(e)}。全員がリンプ（コール）で回ってきたので、BBにはオプション（チェックかレイズ）があります。`;
+    else ex=`${nm(e)}。フォールド・オールインの席を飛ばし、時計回りで${P[e].bet<curBet?'まだベット額がそろっていない':'まだアクションしていない'}次の人です。`;
+    await check('アクション順',e===-1?a==='end':a===e,ex);
+    if(e===-1)return;
+    await act(e);from=e;await sleep(150);
+  }
+}
+async function endRound(){
+  const bs=P.map(p=>p.bet).sort((a,b)=>b-a);let note='';
+  if(bs[0]>bs[1]){const p=P.find(q=>q.bet===bs[0]),ret=bs[0]-bs[1];p.bet-=ret;p.contrib-=ret;p.stack+=ret;p.allIn=p.stack===0;note=`（コールされなかった${fmt(ret)}は${nm(P.indexOf(p))}に返却）`;log(`未コール分 ${fmt(ret)} を ${nm(P.indexOf(p))} に返却`);render();}
+  const betSum=P.reduce((s,p)=>s+p.bet,0);
+  P.forEach(p=>{p.bet=0;p.acted=false;p.canRaise=true;p.last=null;});justI=-1;$('last').className='last';$('last').innerHTML='';if(betSum)sfx.chip(4);curBet=0;minRaise=BB;raises=0;render();
+  if(betSum)log(`ベット回収：ポット ${fmt(total())}`);
+}
+async function burnQ(n){
+  const right=`バーン1枚 → ${n}枚オープン`,opts=[right,`${n}枚オープン → バーン1枚`,`バーンせずに${n}枚オープン`].sort(()=>Math.random()-.5);
+  const c=await ask('choice',`${STN[street]}を開きます。手順は？`,{opts,hint:'各ストリートの前に、山の一番上を伏せて捨てます。'});
+  await check('バーン',opts[c]===right,'各ストリートの前に、山のトップ1枚を伏せたままバーンしてからボードを開きます。');
+}
+
+function ev5(cs){
+  const rs=cs.map(c=>c.r).sort((a,b)=>b-a),fl=cs.every(c=>c.s===cs[0].s),cnt={};
+  rs.forEach(r=>cnt[r]=(cnt[r]||0)+1);
+  const g=Object.entries(cnt).map(([r,c])=>[+r,c]).sort((a,b)=>b[1]-a[1]||b[0]-a[0]),u=[...new Set(rs)];
+  let st=0;if(u.length===5){if(u[0]-u[4]===4)st=u[0];else if(u.join()==='14,5,4,3,2')st=5;}
+  if(st&&fl)return[8,st];if(g[0][1]===4)return[7,g[0][0],g[1][0]];if(g[0][1]===3&&g[1][1]===2)return[6,g[0][0],g[1][0]];
+  if(fl)return[5,...rs];if(st)return[4,st];if(g[0][1]===3)return[3,...g.map(x=>x[0])];
+  if(g[0][1]===2&&g[1][1]===2)return[2,...g.map(x=>x[0])];if(g[0][1]===2)return[1,...g.map(x=>x[0])];return[0,...rs];
+}
+const cmp=(a,b)=>{for(let k=0;k<Math.max(a.length,b.length);k++){const d=(a[k]||0)-(b[k]||0);if(d)return d;}return 0;};
+function best7(cs){let b=null;for(let a=0;a<7;a++)for(let c=a+1;c<7;c++){const s=ev5(cs.filter((_,k)=>k!==a&&k!==c));if(!b||cmp(s,b)>0)b=s;}return b;}
+function pots(){
+  const lv2=[...new Set(P.filter(p=>!p.folded&&p.allIn).map(p=>p.contrib))];lv2.push(Math.max(...live().map(p=>p.contrib)));
+  const L=[...new Set(lv2)].sort((a,b)=>a-b);let prev=0;const out=[];
+  L.forEach((l,k)=>{
+    const top=k===L.length-1?Infinity:l;
+    const amt=P.reduce((s,p)=>s+Math.max(0,Math.min(p.contrib,top)-prev),0);
+    const el=P.map((_,i)=>i).filter(i=>!P[i].folded&&P[i].contrib>=l);
+    if(amt>0){const last=out[out.length-1];if(last&&last.el.join()===el.join())last.amt+=amt;else out.push({amt,el});}
+    prev=l;
+  });return out;
+}
+async function showdown(){
+  stage='sd';render();
+  const L=live();
+  if(L.some(p=>p.allIn)){
+    const opts=['全員のハンドをすぐに開いてもらう','最後にアグレッションした人から順に開く','開くかどうかは各自の自由'];
+    const c=await ask('choice','オールインがあるショーダウン。ハンドの開き方は？',{opts,hint:'オールインがあるときの特別な扱いです。'});
+    await check('ショーダウン',c===0,'オールインがあるときは、ベッティングが終わった時点でオールインした人を含む全員のハンドを表にします。開かずにマックはできません（TDA第17項）。');
+  }else{
+    let e=-1;if(lastAggSt==='river'&&lastAgg>=0&&!P[lastAgg].folded)e=lastAgg;else for(let k=1;k<=6;k++){const i=(button+k)%6;if(!P[i].folded){e=i;break;}}
+    const a=await ask('seat','ショーダウン：最初にハンドを開くのは？',{hint:'リバーで最後にベット／レイズした人。いなければボタンの左から最初に残っている人。'});
+    await check('ショーダウン',a===e,lastAggSt==='river'&&e===lastAgg?`リバーで最後にアグレッションした${nm(e)}が最初に開きます（TDA第18項）。`:`リバーでベットがなかったので、そのラウンドで最初にアクションする位置の${nm(e)}が最初です（TDA第18項）。`);
+  }
+  reveal=true;render();
+  const sc={};L.forEach(p=>{const i=P.indexOf(p);sc[i]=best7([...p.cards,...board]);});
+  const ps=pots(),pn=k=>k===0?'メインポット':`サイドポット${k}`;
+  for(let k=ps.length-1;k>=0;k--){
+    const {amt,el}=ps[k];let w=[];el.forEach(i=>{if(!w.length||cmp(sc[i],sc[w[0]])>0)w=[i];else if(!cmp(sc[i],sc[w[0]]))w.push(i);});
+    const a=await ask('multi',`${ps.length>1?pn(k):'ポット'}（${fmt(amt)}）の勝者は？`,{elig:el});
+    const ok=a.length===w.length&&a.every(i=>w.includes(i));
+    await check('勝者判定',ok,`${w.map(nm).join('と')}の${HN[sc[w[0]][0]]}${w.length>1?'で引き分け（スプリット）':'が勝ち'}。`);
+    const sh=Math.floor(amt/w.length/100)*100;let rem=amt-sh*w.length;
+    for(let t=1;t<=6;t++){const i=(button+t)%6;if(w.includes(i)){P[i].stack+=sh+rem;rem=0;}}
+    log(`${ps.length>1?pn(k):'ポット'} ${fmt(amt)} → ${w.map(nm).join('・')}`);
+  }
+  L.forEach(p=>{const i=P.indexOf(p);log(`${nm(i)}：${p.cards.map(cardTxt).join(' ')} → ${HN[sc[i][0]]}`);});
+  P.forEach(p=>p.contrib=0);render();
+}
+async function awardFold(){
+  stage='sd';render();
+  const w=P.indexOf(live()[0]);
+  const a=await ask('seat','ポットを受け取るのは？');
+  await check('勝者判定',a===w,`残った${nm(w)}がポット${fmt(total())}を受け取ります。カードは見せません。`);
+  P[w].stack+=total();log(`${nm(w)} がポット ${fmt(total())} を獲得`);P.forEach(p=>p.contrib=0);render();
+}
+function newDeck(){deck=[];for(let s=0;s<4;s++)for(let r=2;r<=14;r++)deck.push({r,s});for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]];}}
+async function dealHole(){
+  let allow=Math.random()<TPR[trLv]*.9;
+  for(;;){
+    const order=[];for(let r=0;r<2;r++)for(let k=1;k<=6;k++)order.push((button+k)%6);
+    order.forEach(i=>P[i].cards.push(deck.pop()));for(let k=0;k<12;k++)sfx.card(k*.07);
+    if(!allow){render();return;}
+    allow=false;
+    const v=Math.random();let ks,type;
+    if(v<.33){ks=[Math.random()<.5?0:1];type='first';}
+    else if(v<.75){ks=[2+Math.floor(Math.random()*10)];type='one';}
+    else{const a=2+Math.floor(Math.random()*9);ks=[a,a+1+Math.floor(Math.random()*(11-a))];type='two';}
+    ks.forEach(k=>{const p=P[order[k]];(p.exp=p.exp||[]).push(k<6?0:1);});
+    render();tone(520,.15,'sine',.12);
+    const who=ks.map(k=>`${k+1}枚目（${nm(order[k])}）`).join('と');
+    const A='ミスディール。回収して配り直す',B='配り続け、配り終えたら山の一番上と交換。表のカードはバーンに使う',C='そのまま本人のカードとして使う';
+    const opts=[A,B,C].sort(()=>Math.random()-.5);
+    const c=await askT(`配っている途中で、${who}のカードが表向きになった。どうする？`,{opts,hint:'何枚目に配ったカードか、何枚表になったかで変わります。'});
+    const right=type==='one'?B:A;
+    const ex={first:'デッキから配った最初の2枚のうち1枚がディーラーのミスで表になったらミスディールです（TDA第37項-A）。',one:'TDAに明記はありませんが、一般的な手順（Robert\'s Rules）では配り続け、配り終えたら山の一番上のカードと交換し、表になったカードは最初のバーンに使います。お店のハウスルールを確認してください。',two:'最初の2枚以外でも、裏向きのカードが2枚表になったらミスディールです（TDA第37項-A）。'}[type];
+    await check('露出カード',opts[c]===right,ex);
+    P.forEach(p=>p.exp=null);
+    if(type==='one'){const k=ks[0],p=P[order[k]],j=k<6?0:1;p.cards[j]=deck.pop();preBurn=true;log(`${nm(order[k])}の表になったカードを交換（バーン用に取り置き）`);render();return;}
+    log('ミスディール：回収して配り直し');P.forEach(p=>p.cards=[]);newDeck();render();await sleep(400);
+  }
+}
+async function playHand(){
+  lv=$('lv').value;handNo++;stats.hands++;hq=0;hok=0;t0=Date.now();
+  const stacks=lv==='hard'?[1600,2600,4200,9000,20000,20000].sort(()=>Math.random()-.5):Array(6).fill(20000);
+  P=NAMES.map((name,i)=>({name,stack:stacks[i],bet:0,contrib:0,folded:false,allIn:false,acted:false,canRaise:true,cards:[]}));
+  newDeck();preBurn=false;trLv=$('tr').value;
+  board=[];button=nx(button);sbI=nx(button);bbI=nx(sbI);street='pre';stage='pre';reveal=false;blindsShown=false;lastAgg=-1;lastAggSt='';
+  curBet=0;minRaise=BB;raises=0;score();
+  log(`ハンド #${handNo}（ボタン：席${button+1}）`,1);render();
+  let a=await ask('seat','スモールブラインド（SB）を置くのは誰？',{hint:'ボタン（D）のすぐ左隣、時計回りで次の席です。'});
+  await check('ポジション',a===sbI,`SBはボタンの左隣、${nm(sbI)}です。`);
+  a=await ask('seat','ビッグブラインド（BB）を置くのは誰？',{hint:'SBのさらに左隣です。'});
+  await check('ポジション',a===bbI,`BBはSBの左隣、${nm(bbI)}です。`);
+  put(P[sbI],SB);put(P[bbI],BB);sfx.chip(3);curBet=BB;blindsShown=true;log(`ブラインド：${nm(sbI)} ${SB}／${nm(bbI)} ${BB}`);render();
+  a=await ask('seat','カードを最初に配るのは誰？',{hint:'配り始めはSB。ボタンが最後に受け取ります。'});
+  await check('配り',a===sbI,`SB（${nm(sbI)}）から時計回りに1枚ずつ2周。ボタンが最後です。`);
+  await dealHole();
+  await betting(bbI);await endRound();
+  for(const [st,n] of [['flop',3],['turn',1],['river',1]]){
+    if(live().length<2)break;
+    street=st;stage=st;if(lv==='easy'||st==='flop')await burnQ(n);
+    if(preBurn&&st==='flop'){preBurn=false;log('表になったカードをバーンとして使用');}else deck.pop();
+    for(let k=0;k<n;k++){board.push(deck.pop());sfx.card(k*.12);}render();log(`${STN[st]}：${board.map(cardTxt).join(' ')}`);
+    await betting(button);await endRound();
+  }
+  if(live().length<2)await awardFold();else await showdown();
+  const sec=Math.round((Date.now()-t0)/1000);
+  saveRec();
+  $('ttl').textContent=`ハンド #${handNo} 終了`;$('q').textContent=`このハンドの正答 ${hok}/${hq}　所要時間 ${Math.floor(sec/60)}分${sec%60}秒`;$('last').innerHTML='';
+  await new Promise(r=>{$('ctrl').innerHTML='<button class="b3" id="nhB">次のハンドへ</button>';$('nhB').onclick=r;});
+  $('ctrl').innerHTML='';
+}
+let DB=null,UID=null,saving=false,unsubR=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function saveRec(){
+  if(!DB||!UID||saving)return;saving=true;
+  try{await DB.doc('scores/'+UID).set({q:stats.q,ok:stats.ok,hands:stats.hands,miss:{...stats.miss},updated:new Date().toISOString()});$('recSt').textContent='記録済み。成績は講師（このページの持ち主）に表示されます。';}
+  catch(e){$('recSt').textContent=e&&e.code==='invalid_argument'?'このアカウントは記録できない共有設定です（閲覧のみ）。練習はそのまま続けられます。':'記録に失敗しました。練習はそのまま続けられます。';if(e&&e.code==='invalid_argument')DB=null;}
+  saving=false;
+}
+async function initRec(){
+  const st=$('recSt');
+  if(!window.claude||!window.claude.use){st.textContent='この表示では成績を記録できません。練習はそのまま続けられます。';return;}
+  const [db,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!db||!u){st.textContent='サインインすると成績が記録されます。練習はそのまま続けられます。';return;}
+  UID=await u.id();
+  if(!UID){st.textContent='この表示では成績を記録できません。';return;}
+  DB=db;
+  try{const snap=await DB.doc('scores/'+UID).get();if(snap.exists){const d=snap.data();stats.q=+d.q||0;stats.ok=+d.ok||0;stats.hands=+d.hands||0;stats.miss={...(d.miss||{})};score();}}catch(e){}
+  st.textContent='成績はこのアカウントで記録され、講師（このページの持ち主）に表示されます。';
+  if(await u.canEdit()){
+    const b=$('rosterB');b.hidden=false;
+    b.addEventListener('click',()=>{
+      const r=$('roster');r.hidden=!r.hidden;b.textContent=r.hidden?'受講生の成績を見る':'受講生の成績を閉じる';
+      if(!r.hidden){r.scrollIntoView({behavior:'smooth'});if(!unsubR)watchRoster(u);}
+    });
+  }
+}
+function watchRoster(u){
+  const body=$('rosterBody');
+  const tm=setTimeout(()=>{body.innerHTML='<tr><td colspan="6">データにまだ接続できません。しばらくしてから開き直してください。</td></tr>';},10000);
+  unsubR=DB.collection('scores').orderBy('updated','desc').onSnapshot(async snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(tm);
+    if(snap.empty){body.innerHTML='<tr><td>まだ記録がありません。受講生がプレイすると、ここに並びます。</td></tr>';return;}
+    let ps={};try{ps=await u.profiles(snap.docs.map(d=>d.id))||{};}catch(e){}
+    body.innerHTML=snap.docs.map(d=>{
+      const v=d.data()||{},q=+v.q||0,ok=+v.ok||0,miss=Object.entries(v.miss||{}).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,n])=>`${k}（${+n||0}）`).join('、')||'なし';
+      const nmv=(ps[d.id]&&ps[d.id].name)||'受講生 '+d.id.slice(-4);
+      const t=v.updated?new Date(v.updated):null;
+      return `<tr><td data-l="受講生">${esc(nmv)}</td><td class="n" data-l="ハンド">${+v.hands||0}</td><td class="n" data-l="問題">${q}</td><td class="n" data-l="正答率">${q?Math.round(ok/q*100)+'%':'–'}</td><td data-l="苦手な項目">${esc(miss)}</td><td data-l="最終更新">${t&&!isNaN(t)?esc(t.toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})):'–'}</td></tr>`;
+    }).join('');
+  },()=>{clearTimeout(tm);body.innerHTML='<tr><td colspan="6">成績を読み込めませんでした。</td></tr>';});
+}
+initRec();
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
+  ['pPlay','pRec','pSet'].forEach(id=>$(id).hidden=id!==b.dataset.p);window.scrollTo(0,0);});
+(async()=>{for(;;)await playHand();})();
+}
+</script>
+</body>
+</html>
